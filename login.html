@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>MINDménd • Login</title>
+  <style>
+    :root {
+      --bg: #0f1226; --text: #e9ecf1;
+      --accent: linear-gradient(135deg, #8b5cf6, #22d3ee);
+    }
+    body {
+      background: var(--bg); color: var(--text); font-family: sans-serif;
+      display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0;
+    }
+    .auth-card {
+      background: rgba(255,255,255,0.05); padding: 40px; border-radius: 24px;
+      border: 1px solid rgba(255,255,255,0.1); width: 100%; max-width: 350px; text-align: center;
+    }
+    input {
+      width: 100%; padding: 12px; margin: 10px 0; border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.2); color: white; box-sizing: border-box;
+    }
+    button {
+      width: 100%; padding: 14px; margin-top: 20px; border-radius: 12px;
+      border: none; background: var(--accent); color: white; font-weight: bold; cursor: pointer;
+    }
+    .flash { color: #f472b6; font-size: 0.9rem; margin-bottom: 10px; }
+  </style>
+</head>
+<body>
+  <div class="auth-card">
+    <h2>Welcome Back 💡</h2>
+    {% with messages = get_flashed_messages(category_filter=["error"]) %}
+  {% if messages %}
+    <div style="color: #f472b6; margin-bottom: 15px; font-size: 0.9rem;">
+      {% for message in messages %}
+        <p>⚠️ {{ message }}</p>
+      {% endfor %}
+    </div>
+  {% endif %}
+{% endwith %}
+    <form method="POST">
+      <input type="text" name="username" placeholder="Username" required>
+      <input type="password" name="password" placeholder="Password" required>
+      <button type="submit">Login to MINDménd</button>
+    </form >
+    <p style="margin-top: 20px; font-size: 0.9rem;">
+      New here? <a href="/register" style="color: #22d3ee; text-decoration: none;">Create account</a>
+    </p>
+  </div>
+</body>
+</html>

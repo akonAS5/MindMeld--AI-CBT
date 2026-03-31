@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>MINDméld • Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0f1226; --bg-alt: #0a0c1a; --text: #e9ecf1; --muted: #b5bed1;
+      --accent1: #8b5cf6; --accent2: #22d3ee; --accent3: #f472b6;
+      --glass: rgba(255,255,255,0.05);
+    }
+    body {
+      background: linear-gradient(180deg, var(--bg), var(--bg-alt));
+      color: var(--text); font-family: ui-sans-serif, system-ui, sans-serif;
+      display: flex; flex-direction: column; align-items: center; min-height: 100vh; margin: 0;
+    }
+    
+    /* --- Header (Synced with Chat Page) --- */
+    header {
+      width: 100%; padding: 12px 18px; background: rgba(0,0,0,0.35); 
+      backdrop-filter: blur(8px); display: flex; align-items: center; 
+      justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08);
+      box-sizing: border-box;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.2rem; }
+    .brand img { height: 30px; }
+    .brand span { background: linear-gradient(90deg, var(--accent2), var(--accent3)); -webkit-background-clip: text; color: transparent; }
+
+    /* Pink Logout Button Style */
+    .btn-logout { 
+      text-decoration: none; color: var(--accent3); background: rgba(244, 114, 182, 0.1); 
+      padding: 6px 16px; border-radius: 8px; border: 1px solid var(--accent3); 
+      font-size: 0.85rem; transition: 0.3s; font-weight: 600;
+    }
+    .btn-logout:hover { background: rgba(244, 114, 182, 0.2); box-shadow: 0 0 15px rgba(244, 114, 182, 0.4); }
+
+    /* --- Dashboard Layout --- */
+    .container { margin-top: 25px; text-align: center; width: 95%; max-width: 650px; }
+    h1 { font-size: 2.1rem; margin-bottom: 25px; font-weight: 800; }
+    .user-highlight { color: var(--accent3); }
+
+    /* AI Insight Card */
+    .insight-card {
+      background: rgba(139, 92, 246, 0.05); border: 1px solid rgba(139, 92, 246, 0.2);
+      padding: 20px; border-radius: 18px; margin-bottom: 20px; text-align: left;
+    }
+    .insight-card h4 { color: var(--accent3); margin: 0 0 8px 0; font-size: 0.75rem; letter-spacing: 1.5px; }
+    #aiReport { font-size: 0.9rem; line-height: 1.4; color: var(--text); margin-bottom: 10px; }
+    .btn-action-small {
+      background: transparent; border: 1px solid var(--accent3); color: var(--accent3);
+      padding: 4px 12px; border-radius: 6px; font-size: 0.75rem; cursor: pointer; transition: 0.2s;
+    }
+    .btn-action-small:hover { background: var(--accent3); color: white; }
+
+    /* Health Meter Section */
+    .meter-section { margin-bottom: 20px; position: relative; display: flex; flex-direction: column; align-items: center; }
+    .meter-container { position: relative; width: 220px; height: 115px; margin: 0 auto; overflow: hidden; }
+    .meter-bg, .meter-fill { width: 220px; height: 220px; border-radius: 50%; position: absolute; top: 0; left: 0; box-sizing: border-box; }
+    .meter-bg { border: 11px solid #1a1d35; border-color: #2d325a; }
+    .meter-fill { 
+        border: 11px solid var(--accent3); clip-path: polygon(0 0, 100% 0, 100% 50%, 0 50%);
+        transform: rotate({{ (health_rate * 1.8) - 90 }}deg);
+        transition: transform 1.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .meter-value { font-size: 2.8rem; font-weight: 800; margin-top: -40px; color: var(--accent2); z-index: 10; }
+    .meter-label { color: var(--muted); font-size: 0.85rem; margin-top: 10px; font-weight: 500; }
+
+    /* Stats Grid */
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0; }
+    .card { 
+      background: var(--glass); padding: 20px; border-radius: 18px; 
+      border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(5px);
+      transition: 0.3s;
+    }
+    .card:hover { transform: translateY(-5px); border-color: var(--accent2); }
+    .card h3 { margin: 0; color: var(--accent2); font-size: 1.6rem; }
+    .card p { margin: 4px 0 0; color: var(--muted); font-size: 0.75rem; font-weight: 600; }
+
+    /* Chart Card */
+    .chart-card { background: var(--glass); padding: 20px; border-radius: 18px; border: 1px solid rgba(255,255,255,0.1); margin-bottom: 20px; }
+
+    /* Final Action Button */
+    .btn-start {
+      display: inline-block; padding: 12px 35px; margin-top: 5px; border-radius: 30px;
+      background: linear-gradient(135deg, var(--accent1), var(--accent3)); 
+      color: white; text-decoration: none; font-weight: 800; font-size: 0.95rem;
+      box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3); transition: 0.3s;
+    }
+    .btn-start:hover { transform: scale(1.05); }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand">
+      <img src="{{ url_for('static', filename='Logo.png') }}" alt="Logo">
+      <span>MINDménd</span>
+    </div>
+    <a href="/logout" class="btn-logout">Logout ⎋</a>
+  </header>
+
+  <div class="container">
+    <h1>Welcome back, <span class="user-highlight">{{ user.username }}</span> 💡</h1>
+    
+    <div class="insight-card">
+        <h4>AI WELLNESS INSIGHT</h4>
+        <p id="aiReport">Click generate to analyze your recent mood patterns...</p>
+        <button onclick="fetchReport()" id="reportBtn" class="btn-action-small">Generate Report ✨</button>
+    </div>
+
+    <div class="meter-section">
+        <div class="meter-container">
+            <div class="meter-bg"></div>
+            <div class="meter-fill"></div>
+        </div>
+        <div class="meter-value">{{ health_rate }}%</div>
+        <div class="meter-label">OVERALL WELLNESS SCORE</div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="card">
+        <h3>{{ weekly_chats }}</h3>
+        <p>WEEKLY INTERACTIONS</p>
+      </div>
+      <div class="card">
+        <h3 style="color: #34d399;">{{ "ACTIVE" if weekly_chats > 0 else "IDLE" }}</h3>
+        <p>CURRENT STATUS</p>
+      </div>
+    </div>
+
+    <div class="chart-card">
+        <p style="color: var(--muted); font-size: 0.75rem; margin-bottom: 15px; font-weight: 600; letter-spacing: 1px;">EMOTION DISTRIBUTION</p>
+        <canvas id="moodChart" style="max-height: 180px;"></canvas>
+    </div>
+
+    <a href="{{ url_for('home') }}" class="btn-start">ENTER AI VISION ROOM ➤</a>
+  </div>
+
+  <script>
+    async function initDashboard() {
+        // Load Chart Data from Flask
+        try {
+            const res = await fetch('/get_profile_data');
+            const data = await res.json();
+            
+            const ctx = document.getElementById('moodChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(data).map(k => k.toUpperCase()),
+                    datasets: [{
+                        data: Object.values(data),
+                        backgroundColor: ['#f472b6', '#22d3ee', '#8b5cf6', '#34d399', '#facc15', '#fb923c'],
+                        borderWidth: 0,
+                        spacing: 8
+                    }]
+                },
+                options: { 
+                    plugins: { 
+                        legend: { position: 'bottom', labels: { color: '#b5bed1', font: { size: 10 } } } 
+                    },
+                    cutout: '75%',
+                    responsive: true,
+                    maintainAspectRatio: false
+                }
+            });
+        } catch (e) { console.error("Chart failed to load", e); }
+    }
+
+    async function fetchReport() {
+        const btn = document.getElementById('reportBtn');
+        const text = document.getElementById('aiReport');
+        const originalBtnText = btn.innerText;
+        btn.innerText = "Analyzing...";
+        
+        try {
+            const res = await fetch('/generate_wellness_report');
+            const data = await res.json();
+            text.innerText = data.report;
+        } catch (e) {
+            text.innerText = "Connection failed. Please try again later.";
+        } finally {
+            btn.innerText = originalBtnText;
+        }
+    }
+
+    window.onload = initDashboard;
+  </script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>MINDméld • AI Vision Pro</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1226; --bg-alt: #0a0c1a; --text: #e9ecf1; --muted: #b5bed1;
+      --accent1: #8b5cf6; --accent2: #22d3ee; --accent3: #f472b6;
+      --glass: rgba(255,255,255,0.1); --shadow: 0 10px 30px rgba(0,0,0,0.35);
+      --user-bubble: linear-gradient(135deg, #34d399 0%, #22d3ee 100%);
+      --r-lg: 18px; --r-md: 12px; --r-sm: 10px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; color: var(--text); background: linear-gradient(180deg, var(--bg), var(--bg-alt));
+      font-family: ui-sans-serif, system-ui, sans-serif; display: grid; grid-template-rows: auto 1fr auto; height: 100vh; overflow: hidden;
+    }
+
+    /* --- Header Layout --- */
+    header {
+      padding: 12px 18px; background: rgba(0,0,0,0.35); backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; align-items: flex-start; justify-content: space-between;
+    }
+    
+    /* Left Section: Brand + Dashboard Button underneath */
+    .header-left { display: flex; flex-direction: column; gap: 10px; }
+
+    .brand { 
+      display: flex; align-items: center; gap: 10px; font-weight: 700; 
+      background: linear-gradient(90deg, var(--accent2), var(--accent1), var(--accent3)); 
+      -webkit-background-clip: text; background-clip: text; color: transparent; font-size: 1.2rem;
+    }
+    .logo { height: 32px; width: auto; display: flex; align-items: center; }
+    .logo img { height: 100%; width: auto; object-fit: contain; }
+
+    /* Dashboard button styling for the left side */
+    .dashboard-link {
+      width: fit-content; text-decoration: none; color: var(--accent2); 
+      background: rgba(34, 211, 238, 0.1); border: 1px solid rgba(34, 211, 238, 0.2);
+      padding: 4px 12px; border-radius: 6px; font-size: 0.75rem; font-weight: 600;
+      transition: 0.2s; display: flex; align-items: center; gap: 6px;
+    }
+    .dashboard-link:hover { background: rgba(34, 211, 238, 0.2); border-color: var(--accent2); }
+
+    /* --- Toolbar Right --- */
+    .toolbar { display: flex; align-items: center; gap: 12px; padding-top: 4px; }
+    
+    .user-info { display: flex; align-items: center; gap: 10px; font-size: 0.9rem; }
+    .username-pink { color: var(--accent3); font-weight: 700; }
+    
+    /* Logout Button Reverted to Pink */
+    .btn-logout { 
+      text-decoration: none; color: var(--accent3); background: rgba(244, 114, 182, 0.1); 
+      padding: 6px 14px; border-radius: 8px; border: 1px solid var(--accent3); 
+      font-size: 0.8rem; transition: 0.2s; font-weight: 600;
+    }
+    .btn-logout:hover { background: rgba(244, 114, 182, 0.2); box-shadow: 0 0 10px rgba(244, 114, 182, 0.3); }
+
+    #langSelect {
+      background: var(--glass); color: white; border: 1px solid rgba(255,255,255,0.2); 
+      padding: 8px; border-radius: 8px; cursor: pointer; outline: none;
+    }
+
+    /* --- Vision Module --- */
+    .cam-box { 
+      width: 140px; height: 95px; border-radius: 12px; 
+      border: 2px solid var(--accent2); overflow: hidden; 
+      position: relative; background: #000; box-shadow: 0 0 15px rgba(34,211,238,0.2);
+    }
+    #userVideo { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+    .emotion-tag { 
+      position: absolute; bottom: 0; width: 100%; background: rgba(0,0,0,0.75); 
+      color: var(--accent2); font-size: 0.7rem; text-align: center; 
+      padding: 3px 0; font-weight: bold; border-top: 1px solid var(--accent2);
+    }
+
+    /* --- Chat Shell --- */
+    main { display: grid; place-items: center; padding: 16px; overflow: hidden; }
+    .chat-shell { width: min(100%, 1100px); height: 100%; display: grid; grid-template-rows: 1fr auto; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); border-radius: 22px; overflow: hidden; }
+    #chatWindow { overflow-y: auto; padding: 20px; scroll-behavior: smooth; }
+    
+    .msg { display: grid; grid-template-columns: 36px 1fr; gap: 12px; margin: 12px 0; }
+    .avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 1.2rem; }
+    .avatar.user { background: var(--user-bubble); }
+    .avatar.bot { background: #1f2937; border: 1px solid rgba(255,255,255,0.1); }
+    
+    .bubble-container { display: flex; flex-direction: column; gap: 4px; }
+    .bubble { padding: 12px 16px; border-radius: var(--r-lg); line-height: 1.5; font-size: 1rem; }
+    .user-message .bubble { background: var(--user-bubble); color: #03161a; }
+    .bot-message .bubble { background: var(--glass); border: 1px solid rgba(255,255,255,0.08); }
+    
+    .copy-btn { align-self: flex-start; font-size: 10px; background: transparent; border: 1px solid rgba(255,255,255,0.1); color: var(--muted); cursor: pointer; padding: 2px 6px; border-radius: 4px; }
+
+    /* --- Composer --- */
+    .composer { padding: 16px; display: grid; grid-template-columns: 1fr auto auto auto; gap: 10px; background: rgba(0,0,0,0.2); }
+    #chatInput { background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.14); padding: 12px; border-radius: 12px; color: #fff; outline: none; }
+    .btn { height: 44px; padding: 0 15px; border-radius: 12px; cursor: pointer; border: 1px solid rgba(255,255,255,0.16); background: var(--glass); color: white; }
+    .btn-primary { background: linear-gradient(135deg, var(--accent1), var(--accent3)); border: none; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-left">
+      <div class="brand">
+        <div class="logo">
+          <img src="{{ url_for('static', filename='Logo.png') }}" alt="MINDméld Logo">
+        </div>
+        <span>MINDméld 💡 ⟪ AI ⟫</span>
+      </div>
+      <a href="/" class="dashboard-link">📊 Dashboard</a>
+    </div>
+
+    <div class="toolbar">
+        <div class="user-info">
+          <span style="color: var(--muted);">Hi, <span class="username-pink">{{ user.username }}</span></span>
+          <a href="/logout" class="btn-logout">Logout ⎋</a>
+        </div>
+
+        <select id="langSelect">
+            <option value="en-US">English</option>
+            <option value="hi-IN">Hindi</option>
+            <option value="es-ES">Spanish</option>
+            <option value="fr-FR">French</option>
+        </select>
+
+        <div class="cam-box">
+            <video id="userVideo" autoplay muted></video>
+            <div class="emotion-tag" id="emotionLabel">SCANNING...</div>
+        </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="chat-shell">
+      <div id="chatWindow"></div>
+      <div class="composer">
+        <input id="chatInput" placeholder="Type a message..." autocomplete="off" />
+        <button id="micButton" class="btn" title="Voice Typing">🎤</button>
+        <button id="ttsToggle" class="btn" title="Toggle AI Voice">🔊</button>
+        <button id="sendButton" class="btn btn-primary">Send ➤</button>
+      </div>
+    </div>
+  </main>
+
+  <script type="module" src="/static/script.js"></script>
+</body>
+</html>
