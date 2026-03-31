@@ -1,4 +1,5 @@
 # MindMeld---AI-CBT-for-Teenager-s-Mental-Health
+Devolved By Vaibhav Suryawanshi, Asvin Kant Sharma, Shreyas Jadhav & Pallavi Patil
 A.)MindMeld – GenAI-based Conversational CBT Therapist for Teenagers 🧠💬
 B.)MindMeld is an AI-powered conversational CBT (Cognitive Behavioral Therapy) assistant designed to help teenagers manage stress, anxiety, and negative thoughts.
 C.)It blends Generative AI, Natural Language Processing, and emotion detection to provide a supportive, empathetic, and safe digital mental health companion.
